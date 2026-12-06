@@ -149,10 +149,10 @@ export function DayFeed({ child, dayStart, show = 'all', empty }: {
               <button onClick={() => setEditFeeding(f)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-feed-soft text-feed"><IconBottle width={20} height={20} /></span>
                 <span className="flex-1">
-                  <span className="block font-semibold">{feedingTitle(f)}{f.kind === 'breast' && !f.end_at && ' · зараз'}</span>
+                  <span className="block font-semibold">{feedingTitle(f)}</span>
                   <span className="block text-sm text-muted">{formatTime(f.start_at)}</span>
                 </span>
-                {dur !== null && <span className="text-sm font-semibold tabular-nums">{formatDuration(dur)}</span>}
+                {dur !== null && dur >= 60_000 && <span className="text-sm font-semibold tabular-nums">{formatDuration(dur)}</span>}
               </button>
             </li>
           )

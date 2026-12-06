@@ -40,12 +40,3 @@ export function ActionRow({ title, meta, onClick, wide = true }: { title: string
   )
 }
 
-/** Маленька кнопка-дія всередині плитки («+ крем», «+ було»): не відкриває саму плитку. */
-export function TileAction({ children, onClick }: { children: ReactNode; onClick: () => void }) {
-  return (
-    <button onClick={(e) => { e.stopPropagation(); onClick() }}
-      className="min-h-10 rounded-full bg-current/10 px-4 text-[15px] font-bold">
-      <span className="text-[inherit]">{children}</span>
-    </button>
-  )
-}

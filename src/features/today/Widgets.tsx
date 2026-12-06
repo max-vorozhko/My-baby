@@ -1,4 +1,4 @@
-import { ActionRow, Tile as Widget, TileAction } from '@/ui/Tile'
+import { ActionRow, Tile as Widget } from '@/ui/Tile'
 import type { Child } from '@/db/types'
 import { useFeedingsSince, useMealsSince, useReactionsSince, useSkinCareSince, useSkinChecksSince } from '@/db/hooks'
 import { addSkinCare } from '@/db/actions'
@@ -21,8 +21,8 @@ function agoParts(ms: number): [string, string] {
   return [String(d), `${daysWord(d)} тому`]
 }
 
-export function Widgets({ child, now, onFeeding, onFeedingPast, onMeal, onReaction, onSkin }: {
-  child: Child; now: number; onFeeding: () => void; onFeedingPast: () => void; onMeal: () => void; onReaction: () => void; onSkin: () => void
+export function Widgets({ child, now, onFeeding, onMeal, onReaction, onSkin }: {
+  child: Child; now: number; onFeeding: () => void; onMeal: () => void; onReaction: () => void; onSkin: () => void
 }) {
   const today = startOfDay(now)
   const weekFrom = today - 6 * DAY_MS
@@ -37,7 +37,7 @@ export function Widgets({ child, now, onFeeding, onFeedingPast, onMeal, onReacti
   // Один рядок: яка сторона / скільки мл і як довго. Кількість за день — у стрічці нижче.
   const feedSub = lastFeed
     ? [lastFeed.kind === 'breast' && lastFeed.side ? sideShort[lastFeed.side] : lastFeed.amount_ml ? `${lastFeed.amount_ml} мл` : '',
-       lastFeed.kind === 'breast' && lastFeed.end_at ? formatDuration(new Date(lastFeed.end_at).getTime() - new Date(lastFeed.start_at).getTime()) : '',
+       lastFeed.kind === 'breast' && lastFeed.end_at && lastFeed.end_at !== lastFeed.start_at ? formatDuration(new Date(lastFeed.end_at).getTime() - new Date(lastFeed.start_at).getTime()) : '',
       ].filter(Boolean).join(' · ') || undefined
     : undefined
 
@@ -53,10 +53,7 @@ export function Widgets({ child, now, onFeeding, onFeedingPast, onMeal, onReacti
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Widget tone="feed" title="Годування" value={fv} unit={fu} sub={feedSub} onClick={onFeeding}>
-        {/* Записати годування, яке вже було, — без таймера. */}
-        <TileAction onClick={onFeedingPast}>+ було</TileAction>
-      </Widget>
+      <Widget tone="feed" title="Годування" value={fv} unit={fu} sub={feedSub} onClick={onFeeding} />
       <Widget tone="food" title="Прикорм" value={top ? top.count : undefined} unit="×" onClick={onMeal}
         sub={top ? `${foodName(top.foodId).toLowerCase()} за тиждень` : undefined}>
         {top && (

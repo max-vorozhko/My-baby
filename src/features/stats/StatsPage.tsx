@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Child } from '@/db/types'
 import { ITCH_LONG, TRIGGERS, ZONES, labelOf } from '@/data/skin'
 import { useFeedingsSince, useSkinCareSince, useSkinChecksSince, useSleepsSince } from '@/db/hooks'
-import { MIN_SAMPLES, periodAverages, periodTrend, sleepPatterns } from '@/lib/sleep'
+import { MIN_SAMPLES, periodAverages, periodTrend, sleepPatterns, wakeStats } from '@/lib/sleep'
 import { DailyTotals, DaysTimeline, TypicalDay } from './SleepCharts'
 import { feedingStats, skinStats } from '@/lib/stats'
 import { isoDate } from '@/lib/skin'
@@ -14,6 +14,10 @@ import { Card, PageTitle, Section, Segmented, Stat } from '@/ui/kit'
 type Period = '7' | '30' | 'all'
 const PERIOD_DAYS: Record<Period, number> = { '7': 7, '30': 30, all: 365 }
 const sign = (ms: number) => `${ms >= 0 ? '+' : '−'}${formatDuration(Math.abs(ms))}`
+const gapsWord = (n: number) => {
+  const a = n % 10, b = n % 100
+  return a === 1 && b !== 11 ? 'проміжок' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'проміжки' : 'проміжків'
+}
 const fmt1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('uk-UA')
 
 /** Статистика — лише цифри з ваших записів. */
@@ -37,6 +41,7 @@ export function StatsPage({ child }: { child: Child }) {
   // Графіки не починаємо з порожніх днів до першого запису.
   const firstSleep = sleeps.reduce((m, x) => Math.min(m, new Date(x.start_at).getTime()), now)
   const chartDays = Math.max(7, Math.min(days, 30, Math.floor((startOfDay(now) - startOfDay(firstSleep)) / DAY_MS) + 1))
+  const wake = wakeStats(sleeps, from === 0 ? startOfDay(now) - 365 * DAY_MS : from, now)
   const feed = feedingStats(feedings, from, now)
   const skin = skinStats(checks, care, isoDate(from), from, now)
   const itchTotal = Object.values(skin.itchDays).reduce((a, b) => a + b, 0)
@@ -70,6 +75,19 @@ export function StatsPage({ child }: { child: Child }) {
         )}
       </Section>
 
+      <Section title="Неспання між снами">
+        {wake.count === 0 ? <Card><p className="text-sm text-muted">Зʼявиться, коли буде записано хоча б два сни поспіль.</p></Card> : (
+          <Card className="space-y-4">
+            <Stat value={formatDuration(wake.avgMs)} label="у середньому" />
+            <div className="grid grid-cols-2 gap-3">
+              <Stat value={formatDuration(wake.minMs)} label="найкоротше" />
+              <Stat value={formatDuration(wake.maxMs)} label="найдовше" />
+            </div>
+            <p className="text-xs text-muted">{wake.count} {gapsWord(wake.count)} за {wake.days} дн.</p>
+          </Card>
+        )}
+      </Section>
+
       <Section title="Типовий день">
         <TypicalDay p={pat} />
       </Section>
@@ -90,12 +108,12 @@ export function StatsPage({ child }: { child: Child }) {
         <span aria-hidden className="text-muted">›</span>
       </Link>
 
-      <Section title="Груди / пляшечка" action={<Link to="/food/calendar" className="inline-flex min-h-11 items-center px-2 text-sm text-accent">По днях ›</Link>}>
+      <Section title="Годування" action={<Link to="/food/calendar" className="inline-flex min-h-11 items-center px-2 text-sm text-accent">По днях ›</Link>}>
         {feed.days === 0 ? <Card><p className="text-sm text-muted">Немає записів за цей період.</p></Card> : (
           <Card className="grid grid-cols-2 gap-3">
-            <Stat value={fmt1(feed.breastPerDay)} label="прикладань на день" />
-            <Stat value={formatDuration(feed.breastAvgMin * MIN)} label="у середньому" />
-            <Stat value={`${Math.round(feed.mlPerDay)} мл`} label="з пляшечки на день" />
+            <Stat value={fmt1(feed.breastPerDay + feed.bottlesPerDay)} label="годувань на день" />
+            <Stat value={fmt1(feed.breastPerDay)} label="грудьми на день" />
+            {feed.mlPerDay > 0 && <Stat value={`${Math.round(feed.mlPerDay)} мл`} label="з пляшечки на день" />}
             {feed.leftShare !== null && <Stat value={`${Math.round(feed.leftShare * 100)} / ${100 - Math.round(feed.leftShare * 100)}`} label="ліва / права, %" />}
           </Card>
         )}
