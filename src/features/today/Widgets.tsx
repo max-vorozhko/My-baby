@@ -1,4 +1,4 @@
-import { ActionRow, Tile as Widget } from '@/ui/Tile'
+import { ActionRow, Tile as Widget, TileAction } from '@/ui/Tile'
 import type { Child } from '@/db/types'
 import { useFeedingsSince, useMealsSince, useReactionsSince, useSkinCareSince, useSkinChecksSince } from '@/db/hooks'
 import { addSkinCare } from '@/db/actions'
@@ -21,8 +21,8 @@ function agoParts(ms: number): [string, string] {
   return [String(d), `${daysWord(d)} тому`]
 }
 
-export function Widgets({ child, now, onFeeding, onMeal, onReaction, onSkin }: {
-  child: Child; now: number; onFeeding: () => void; onMeal: () => void; onReaction: () => void; onSkin: () => void
+export function Widgets({ child, now, onFeeding, onFeedingPast, onMeal, onReaction, onSkin }: {
+  child: Child; now: number; onFeeding: () => void; onFeedingPast: () => void; onMeal: () => void; onReaction: () => void; onSkin: () => void
 }) {
   const today = startOfDay(now)
   const weekFrom = today - 6 * DAY_MS
@@ -53,7 +53,10 @@ export function Widgets({ child, now, onFeeding, onMeal, onReaction, onSkin }: {
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Widget tone="feed" title="Годування" value={fv} unit={fu} sub={feedSub} onClick={onFeeding} />
+      <Widget tone="feed" title="Годування" value={fv} unit={fu} sub={feedSub} onClick={onFeeding}>
+        {/* Записати годування, яке вже було, — без таймера. */}
+        <TileAction onClick={onFeedingPast}>+ було</TileAction>
+      </Widget>
       <Widget tone="food" title="Прикорм" value={top ? top.count : undefined} unit="×" onClick={onMeal}
         sub={top ? `${foodName(top.foodId).toLowerCase()} за тиждень` : undefined}>
         {top && (

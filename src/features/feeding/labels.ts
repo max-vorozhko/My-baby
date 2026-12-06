@@ -1,6 +1,6 @@
 import type { BottleContent, BreastSide, Feeding } from '@/db/types'
 
-export const sideLabel: Record<BreastSide, string> = { left: 'Ліві груди', right: 'Праві груди', both: 'Обидві' }
+export const sideLabel: Record<BreastSide, string> = { left: 'Ліва грудь', right: 'Права грудь', both: 'Обидві груди' }
 export const sideShort: Record<BreastSide, string> = { left: 'ліва', right: 'права', both: 'обидві' }
 export const contentLabel: Record<BottleContent, string> = { formula: 'Суміш', breast_milk: 'Зціджене молоко' }
 

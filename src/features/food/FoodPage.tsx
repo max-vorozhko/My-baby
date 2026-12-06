@@ -7,7 +7,7 @@ import { recentlyNew } from '@/lib/food'
 import { daysWord } from '@/lib/age'
 import { startOfDay, useNow } from '@/lib/time'
 import { PageTitle, Section } from '@/ui/kit'
-import { ActionRow, Tile } from '@/ui/Tile'
+import { ActionRow, Tile, TileAction } from '@/ui/Tile'
 import { ActiveFeeding } from '@/features/feeding/ActiveFeeding'
 import { FeedingSheet } from '@/features/feeding/FeedingSheet'
 import { DayFeed } from '@/features/today/DayFeed'
@@ -30,7 +30,7 @@ const LINKS = [
 export function FoodPage({ child }: { child: Child }) {
   const now = useNow(60_000)
   const today = startOfDay(now)
-  const [milkOpen, setMilkOpen] = useState(false)
+  const [milkOpen, setMilkOpen] = useState<false | 'now' | 'past'>(false)
   const feedings = useFeedingsSince(child.id, today).filter((f) => new Date(f.start_at).getTime() >= today)
   const meals = useMealsSince(child.id, 0)
   const reactions = useReactionsSince(child.id, today)
@@ -48,9 +48,11 @@ export function FoodPage({ child }: { child: Child }) {
       <ActiveFeeding child={child} />
 
       <div className="grid grid-cols-2 gap-3">
-        <Tile tone="feed" title="Годування" onClick={() => setMilkOpen(true)}
+        <Tile tone="feed" title="Годування" onClick={() => setMilkOpen('now')}
           value={feedings.length || undefined} unit={feedings.length ? `${timesWord(feedings.length)} сьогодні` : undefined}
-          sub={ml ? `пляшечка ${ml} мл` : undefined} />
+          sub={ml ? `пляшечка ${ml} мл` : undefined}>
+          <TileAction onClick={() => setMilkOpen('past')}>+ було</TileAction>
+        </Tile>
         <Tile tone="food" title="Прикорм" onClick={() => sheets.openMeal()}
           value={mealsToday.length || undefined} unit={mealsToday.length ? `${timesWord(mealsToday.length)} сьогодні` : undefined}
           sub={foodsToday.length ? foodsToday.map((id) => foodName(id).toLowerCase()).join(', ') : undefined} />
@@ -89,7 +91,7 @@ export function FoodPage({ child }: { child: Child }) {
         ))}
       </nav>
 
-      <FeedingSheet open={milkOpen} onClose={() => setMilkOpen(false)} child={child} />
+      <FeedingSheet open={!!milkOpen} initialMode={milkOpen || 'now'} onClose={() => setMilkOpen(false)} child={child} />
       {sheets.element}
     </div>
   )

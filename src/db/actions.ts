@@ -97,6 +97,18 @@ export async function startBreast(childId: string, side: BreastSide) {
   })
 }
 
+/** Годування грудьми, яке вже відбулося (без таймера): сторона, початок і тривалість. */
+export async function addPastBreast(childId: string, side: BreastSide, start: Date, minutes: number) {
+  const s = await session()
+  const f: Feeding = {
+    ...baseFields(s), child_id: childId, kind: 'breast', start_at: start.toISOString(),
+    end_at: new Date(start.getTime() + minutes * 60_000).toISOString(),
+    side, bottle_content: null, amount_ml: null, note: '',
+  }
+  await db.feedings.add(f)
+  return f
+}
+
 export async function stopFeeding(childId: string) {
   const now = nowISO()
   const active = await getActiveFeeding(childId)

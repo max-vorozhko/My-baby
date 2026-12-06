@@ -14,7 +14,7 @@ import { Widgets } from './Widgets'
 export function Today({ child }: { child: Child }) {
   const now = useNow(30_000)
   const navigate = useNavigate()
-  const [feedOpen, setFeedOpen] = useState(false)
+  const [feedOpen, setFeedOpen] = useState<false | 'now' | 'past'>(false)
   const today = startOfDay(now)
   const age = getAge(child.birth_date)
   const sheets = useFoodSheets(child)
@@ -29,14 +29,14 @@ export function Today({ child }: { child: Child }) {
       <SleepCard child={child} />
       <ActiveFeeding child={child} />
 
-      <Widgets child={child} now={now} onFeeding={() => setFeedOpen(true)} onMeal={() => sheets.openMeal()}
+      <Widgets child={child} now={now} onFeeding={() => setFeedOpen('now')} onFeedingPast={() => setFeedOpen('past')} onMeal={() => sheets.openMeal()}
         onReaction={() => sheets.openReaction()} onSkin={() => navigate('/health/skin')} />
 
       <Section title="Сьогодні">
         <DayFeed child={child} dayStart={today} />
       </Section>
 
-      <FeedingSheet open={feedOpen} onClose={() => setFeedOpen(false)} child={child} />
+      <FeedingSheet open={!!feedOpen} initialMode={feedOpen || 'now'} onClose={() => setFeedOpen(false)} child={child} />
       {sheets.element}
     </div>
   )

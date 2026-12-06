@@ -46,12 +46,12 @@ export function FeedingEditSheet({ feeding, onClose }: { feeding: Feeding | null
   }
 
   return (
-    <Sheet open onClose={onClose} title={breast ? 'Груди' : 'Пляшечка'}>
+    <Sheet open onClose={onClose} title={breast ? 'Грудне годування' : 'Пляшечка'}>
       <div className="space-y-4">
         {breast ? (
           <>
             <Field label="Сторона" group>
-              <Segmented<BreastSide> value={side} onChange={setSide} options={[{ value: 'left', label: 'Ліва' }, { value: 'right', label: 'Права' }]} />
+              <Segmented<BreastSide> value={side} onChange={setSide} options={[{ value: 'left', label: 'Ліва' }, { value: 'right', label: 'Права' }, { value: 'both', label: 'Обидві' }]} />
             </Field>
             <DateTimeField label="Початок" value={start} onChange={setStart} />
             <DateTimeField label="Кінець" value={end} onChange={setEnd} emptyText="Вказати кінець" />
