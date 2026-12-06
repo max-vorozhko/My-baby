@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayTimeline, daySummary, periodAverages, sleepForecast, sleepPatterns, wakeWindows, type SleepLike } from './sleep'
+import { dayTimeline, daySummary, periodAverages, sleepForecast, sleepPatterns, wakeStats, wakeWindows, type SleepLike } from './sleep'
 import { HOUR, MIN } from './time'
 import { getAge } from './age'
 
@@ -119,5 +119,28 @@ describe('wake windows', () => {
   })
   it('skips implausibly long gaps (missing records)', () => {
     expect(wakeWindows([night], d0, d0 + 21 * HOUR)).toHaveLength(0)
+  })
+})
+
+describe('wake stats', () => {
+  const d0 = new Date(2026, 10, 25).getTime()
+  const at = (h: number, m = 0) => new Date(d0 + h * HOUR + m * MIN).toISOString()
+  const sleeps = [
+    { start_at: new Date(d0 - 3 * HOUR).toISOString(), end_at: at(7), kind: 'night' as const },
+    { start_at: at(9), end_at: at(10), kind: 'nap' as const },     // неспання 2 год
+    { start_at: at(13), end_at: at(14), kind: 'nap' as const },    // 3 год
+    { start_at: at(18), end_at: at(30), kind: 'night' as const },  // 4 год, сон через північ
+    { start_at: at(32), end_at: at(33), kind: 'nap' as const },    // 2 год наступного дня
+  ]
+  it('averages completed gaps once each, across days', () => {
+    const s = wakeStats(sleeps, d0, d0 + 40 * HOUR)
+    expect(s.count).toBe(4)
+    expect(s.avgMs / MIN).toBe(165)
+    expect(s.minMs / HOUR).toBe(2)
+    expect(s.maxMs / HOUR).toBe(4)
+    expect(s.days).toBe(2)
+  })
+  it('is empty without two sleeps', () => {
+    expect(wakeStats(sleeps.slice(0, 1), d0, d0 + 10 * HOUR).count).toBe(0)
   })
 })

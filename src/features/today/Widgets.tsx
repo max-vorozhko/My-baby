@@ -37,7 +37,7 @@ export function Widgets({ child, now, onFeeding, onMeal, onReaction, onSkin }: {
   // Один рядок: яка сторона / скільки мл і як довго. Кількість за день — у стрічці нижче.
   const feedSub = lastFeed
     ? [lastFeed.kind === 'breast' && lastFeed.side ? sideShort[lastFeed.side] : lastFeed.amount_ml ? `${lastFeed.amount_ml} мл` : '',
-       lastFeed.kind === 'breast' && lastFeed.end_at ? formatDuration(new Date(lastFeed.end_at).getTime() - new Date(lastFeed.start_at).getTime()) : '',
+       lastFeed.kind === 'breast' && lastFeed.end_at && lastFeed.end_at !== lastFeed.start_at ? formatDuration(new Date(lastFeed.end_at).getTime() - new Date(lastFeed.start_at).getTime()) : '',
       ].filter(Boolean).join(' · ') || undefined
     : undefined
 

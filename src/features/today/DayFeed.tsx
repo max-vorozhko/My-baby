@@ -43,8 +43,8 @@ export function DayFeed({ child, dayStart, show = 'all', empty }: {
       if (end > dayStart && new Date(s.start_at).getTime() < dayEnd) items.push({ t: s.start_at, sleep: s })
     }
     // Проміжки неспання між снами — щоб було видно не лише скільки спав, а й скільки не спав.
-    // Поточне «не спить» уже видно на великій картці сну — у стрічці лише завершені проміжки.
-    for (const w of wakeWindows(sleeps, dayStart, now).filter((x) => !x.ongoing)) items.push({ t: new Date(w.from).toISOString(), wake: w })
+    // На екрані «Сон» показуємо й поточне неспання; у загальній стрічці воно дублювало б картку сну.
+    for (const w of wakeWindows(sleeps, dayStart, now).filter((x) => show === 'sleep' || !x.ongoing)) items.push({ t: new Date(w.from).toISOString(), wake: w })
   }
   const inDay = (iso: string) => new Date(iso).getTime() < dayEnd
   if (show === 'all' || show === 'feeding' || show === 'eating') {
@@ -76,8 +76,8 @@ export function DayFeed({ child, dayStart, show = 'all', empty }: {
               <li key={`wake-${wake.from}`} className="flex items-center gap-3 px-4 py-1"
                 aria-label={`Неспання ${formatDuration(wake.to - wake.from)}`}>
                 <span className="h-px flex-1 bg-line" />
-                <span className="text-xs text-muted">неспання</span>
-                <span className="text-[15px] font-extrabold tabular-nums text-ink">{formatDuration(wake.to - wake.from)}</span>
+                <span className="text-xs text-muted">{wake.ongoing ? 'не спить' : 'неспання'}</span>
+                <span className={`text-[15px] font-extrabold tabular-nums ${wake.ongoing ? 'text-amber-600 dark:text-amber-300' : 'text-ink'}`}>{formatDuration(wake.to - wake.from)}</span>
                 <span className="h-px flex-1 bg-line" />
               </li>
             )
@@ -127,7 +127,9 @@ export function DayFeed({ child, dayStart, show = 'all', empty }: {
             return (
               <li key={sleep.id}>
                 <button onClick={() => setEditSleep(sleep)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sleep-soft text-sleep">{sleep.kind === 'night' ? <IconSleep width={20} height={20} /> : <IconSun width={21} height={21} />}</span>
+                  {sleep.kind === 'night'
+                    ? <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"><IconSleep width={20} height={20} /></span>
+                    : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-500 dark:bg-amber-400/15 dark:text-amber-300"><IconSun width={22} height={22} /></span>}
                   <span className="flex-1">
                     <span className="block font-semibold">{sleep.kind === 'night' ? 'Нічний сон' : 'Денний сон'}{!sleep.end_at && ' · спить'}</span>
                     <span className="block text-sm text-muted">
@@ -147,10 +149,10 @@ export function DayFeed({ child, dayStart, show = 'all', empty }: {
               <button onClick={() => setEditFeeding(f)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-feed-soft text-feed"><IconBottle width={20} height={20} /></span>
                 <span className="flex-1">
-                  <span className="block font-semibold">{feedingTitle(f)}{f.kind === 'breast' && !f.end_at && ' · зараз'}</span>
+                  <span className="block font-semibold">{feedingTitle(f)}</span>
                   <span className="block text-sm text-muted">{formatTime(f.start_at)}</span>
                 </span>
-                {dur !== null && <span className="text-sm font-semibold tabular-nums">{formatDuration(dur)}</span>}
+                {dur !== null && dur >= 60_000 && <span className="text-sm font-semibold tabular-nums">{formatDuration(dur)}</span>}
               </button>
             </li>
           )

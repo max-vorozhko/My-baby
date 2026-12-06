@@ -264,3 +264,35 @@ export function wakeWindows(all: SleepLike[], dayStart: number, now = Date.now()
   }
   return out
 }
+
+export interface WakeStats {
+  /** Скільки завершених проміжків неспання між снами. */
+  count: number
+  avgMs: number
+  minMs: number
+  maxMs: number
+  /** Днів, у яких був хоч один проміжок. */
+  days: number
+}
+
+/** Неспання між снами за період [from, now): лише завершені проміжки (між двома записаними снами). */
+export function wakeStats(all: SleepLike[], from: number, now = Date.now()): WakeStats {
+  const seen = new Map<number, number>()
+  const dayset = new Set<number>()
+  for (let d = startOfDay(from); d <= now; d += DAY_MS) {
+    for (const w of wakeWindows(all, d, now)) {
+      if (w.ongoing || w.from < from || seen.has(w.from)) continue
+      seen.set(w.from, w.to - w.from)
+      dayset.add(startOfDay(w.from))
+    }
+  }
+  const v = [...seen.values()]
+  if (!v.length) return { count: 0, avgMs: 0, minMs: 0, maxMs: 0, days: 0 }
+  return {
+    count: v.length,
+    avgMs: v.reduce((a, b) => a + b, 0) / v.length,
+    minMs: Math.min(...v),
+    maxMs: Math.max(...v),
+    days: dayset.size,
+  }
+}

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { BottleContent, BreastSide, Feeding } from '@/db/types'
 import { deleteFeeding, saveFeeding } from '@/db/actions'
-import { fromLocalInput, HOUR, toLocalInput } from '@/lib/time'
+import { fromLocalInput, toLocalInput } from '@/lib/time'
 import { Sheet } from '@/ui/Sheet'
 import { Button, Field, Segmented, inputCls } from '@/ui/kit'
 import { DateTimeField } from '@/ui/DateTimeField'
 
 export function FeedingEditSheet({ feeding, onClose }: { feeding: Feeding | null; onClose: () => void }) {
   const [start, setStart] = useState('')
-  const [end, setEnd] = useState('')
   const [side, setSide] = useState<BreastSide>('left')
   const [content, setContent] = useState<BottleContent>('formula')
   const [amount, setAmount] = useState(0)
@@ -16,7 +15,6 @@ export function FeedingEditSheet({ feeding, onClose }: { feeding: Feeding | null
   useEffect(() => {
     if (!feeding) return
     setStart(toLocalInput(feeding.start_at))
-    setEnd(feeding.end_at ? toLocalInput(feeding.end_at) : '')
     setSide(feeding.side ?? 'left')
     setContent(feeding.bottle_content ?? 'formula')
     setAmount(feeding.amount_ml ?? 0)
@@ -25,17 +23,14 @@ export function FeedingEditSheet({ feeding, onClose }: { feeding: Feeding | null
   if (!feeding) return null
   const breast = feeding.kind === 'breast'
   const s = start ? new Date(start).getTime() : NaN
-  const e = end ? new Date(end).getTime() : null
   const error = Number.isNaN(s) ? 'Вкажіть час'
-    : breast && e !== null && e < s ? 'Кінець раніше початку'
-    : breast && e !== null && e - s > 2 * HOUR ? 'Довше 2 год — перевірте час'
     : !breast && amount < 5 ? 'Вкажіть кількість'
     : null
 
   const save = async () => {
     const at = fromLocalInput(start)
     await saveFeeding(feeding.id, breast
-      ? { start_at: at, end_at: end ? fromLocalInput(end) : null, side }
+      ? { start_at: at, end_at: at, side }
       : { start_at: at, end_at: at, bottle_content: content, amount_ml: amount })
     onClose()
   }
@@ -46,15 +41,14 @@ export function FeedingEditSheet({ feeding, onClose }: { feeding: Feeding | null
   }
 
   return (
-    <Sheet open onClose={onClose} title={breast ? 'Груди' : 'Пляшечка'}>
+    <Sheet open onClose={onClose} title={breast ? 'Грудне годування' : 'Пляшечка'}>
       <div className="space-y-4">
         {breast ? (
           <>
             <Field label="Сторона" group>
-              <Segmented<BreastSide> value={side} onChange={setSide} options={[{ value: 'left', label: 'Ліва' }, { value: 'right', label: 'Права' }]} />
+              <Segmented<BreastSide> value={side} onChange={setSide} options={[{ value: 'left', label: 'Ліва' }, { value: 'right', label: 'Права' }, { value: 'both', label: 'Обидві' }]} />
             </Field>
-            <DateTimeField label="Початок" value={start} onChange={setStart} />
-            <DateTimeField label="Кінець" value={end} onChange={setEnd} emptyText="Вказати кінець" />
+            <DateTimeField label="Час" value={start} onChange={setStart} />
           </>
         ) : (
           <>
